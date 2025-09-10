@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Youth Conference Registration</title>
+  <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: url("images/ipf.png") no-repeat center center fixed;
+      background-size: cover;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 30px;
+      min-height: 100vh;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      top:0; left:0; right:0; bottom:0;
+      background: rgba(0,0,0,0.3);
+      z-index: 0;
+    }
+    .container {
+      position: relative;
+      z-index: 1;
+      background: transparent;
+      padding: 25px;
+      border-radius: 10px;
+      max-width: 600px;
+      width: 100%;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      text-align: center;
+    }
+    h2 { text-align: center; margin-bottom: 20px; color: #2c3e50; }
+    video {
+      width: 100%;
+      max-height: 300px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+    }
+    label { display: block; margin-top: 10px; font-weight: bold; text-align: left; }
+    input, select, textarea {
+      width: 100%; padding: 10px; margin-top: 5px;
+      border: 1px solid #ddd; border-radius: 5px;
+    }
+    .skills { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+    .skills label { font-weight: normal; }
+    button {
+      margin-top: 20px; width: 100%; padding: 12px;
+      background: #27ae60; border: none; color: white;
+      font-size: 16px; border-radius: 5px; cursor: pointer;
+    }
+    button:hover { background: #219150; }
+    .video-container {
+  position: relative;
+  padding-bottom: 56.25%; /* 16:9 aspect ratio */
+  height: 0;
+  overflow: hidden;
+  max-width: 100%;
+  margin-bottom: 20px;
+}
+
+.video-container iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>Youth Conference Registration</h2>
+
+    <!-- Invitation video -->
+    <!-- Option 1: Local video file -->
+    <div class="video-container">
+  <iframe 
+    src="https://player.vimeo.com/video/1117432020?badge=0&amp;autopause=0&amp;player_id=0&amp;app_id=58479" 
+    frameborder="0" 
+    allow="autoplay; fullscreen; picture-in-picture; clipboard-write; encrypted-media; web-share" 
+    allowfullscreen
+    title="Invitation Video">
+  </iframe>
+</div>
+
+    <!-- Option 2: YouTube video -->
+    <!--
+    <iframe width="100%" height="300" src="https://www.youtube.com/embed/YOUR_VIDEO_ID" 
+      title="Invitation Video" frameborder="0" allowfullscreen></iframe>
+    -->
+
+    <form id="registrationForm">
+      <label>Full Name:</label>
+      <input type="text" name="name" required>
+
+      <label>Age:</label>
+      <input type="number" name="age" required>
+
+      <label>Gender:</label>
+      <select name="gender" required>
+        <option value="">-- Select --</option>
+        <option>Male</option>
+        <option>Female</option>
+      </select>
+
+      <label>Contact (Phone or Email):</label>
+      <input type="text" name="contact" required>
+
+      <label>Church / Branch:</label>
+      <input type="text" name="church" required>
+
+      <label>What are you good at in church? (Select all that apply)</label>
+      <div class="skills">
+        <label><input type="checkbox" name="skills" value="Singing"> Singing</label>
+        <label><input type="checkbox" name="skills" value="Ushering"> Ushering</label>
+        <label><input type="checkbox" name="skills" value="Playing Instruments"> Playing Instruments</label>
+        <label><input type="checkbox" name="skills" value="Preaching"> Preaching</label>
+        <label><input type="checkbox" name="skills" value="Technical/Media"> Technical / Media</label>
+        <label><input type="checkbox" name="skills" value="Dancing"> Dancing</label>
+        <label><input type="checkbox" name="skills" value="Other"> Other</label>
+      </div>
+
+      <label>If Other, please specify:</label>
+      <textarea name="otherSkill" rows="2"></textarea>
+
+      <button type="submit">Register</button>
+    </form>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://avsuhqpdvkjoqiwbswsr.supabase.co";
+    const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImF2c3VocXBkdmtqb3Fpd2Jzd3NyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTc1MDM0MTksImV4cCI6MjA3MzA3OTQxOX0.c3a_ltnZg28RYndng5jGOY-Mt4BXgKHAMxC6XIxoL60";
+
+    const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    document.getElementById("registrationForm").addEventListener("submit", async function(e) {
+      e.preventDefault();
+
+      const formData = new FormData(this);
+      let skills = formData.getAll("skills");
+      if(formData.get("otherSkill")) skills.push(formData.get("otherSkill"));
+
+      const { data, error } = await supabase
+        .from("youth_registrations")
+        .insert([{
+          name: formData.get("name"),
+          age: formData.get("age"),
+          gender: formData.get("gender"),
+          contact: formData.get("contact"),
+          church: formData.get("church"),
+          skills: skills
+        }]);
+
+      if(error) {
+        console.error(error);
+        alert("❌ Error saving registration: " + error.message);
+      } else {
+        alert("✅ Thank you for registering! Your info is saved.");
+        this.reset();
+      }
+    });
+  </script>
+</body>
+</html>
